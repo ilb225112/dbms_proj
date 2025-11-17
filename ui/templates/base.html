@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SSA Database Management System{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Dark mode configuration for Tailwind
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    {% block head %}{% endblock %}
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .sidebar-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .sidebar-item:hover {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar-item.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+        }
+        
+        .sidebar-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            background: linear-gradient(to bottom, #fbbf24, #f59e0b);
+        }
+        
+        .glass-effect {
+            backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .notification-enter {
+            animation: slideInRight 0.4s ease-out;
+        }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .status-indicator {
+            position: relative;
+        }
+        
+        .status-indicator::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        }
+        
+        .header-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #3730a3 50%, #581c87 100%);
+        }
+        
+        /* Dark mode styles */
+        .dark .sidebar-gradient {
+            background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
+        }
+        
+        .dark .header-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+        }
+        
+        .dark .sidebar-item {
+            color: #e5e7eb;
+        }
+        
+        .dark .sidebar-item:hover {
+            background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
+        }
+        
+        .dark .glass-effect {
+            backdrop-filter: blur(16px);
+            background: rgba(31, 41, 55, 0.9);
+            border: 1px solid rgba(75, 85, 99, 0.2);
+        }
+        
+        .theme-toggle {
+            transition: all 0.3s ease;
+        }
+        
+        .theme-toggle:hover {
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="fixed top-6 right-6 z-50 space-y-3">
+                {% for category, message in messages %}
+                    <div class="notification-enter glass-effect px-6 py-4 rounded-2xl shadow-2xl border-l-4 {% if category == 'error' %}border-red-500 bg-red-50{% elif category == 'success' %}border-green-500 bg-green-50{% elif category == 'info' %}border-blue-500 bg-blue-50{% else %}border-gray-500 bg-gray-50{% endif %} max-w-sm">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <div class="h-8 w-8 rounded-full flex items-center justify-center {% if category == 'error' %}bg-red-100 text-red-600{% elif category == 'success' %}bg-green-100 text-green-600{% elif category == 'info' %}bg-blue-100 text-blue-600{% else %}bg-gray-100 text-gray-600{% endif %}">
+                                    <i class="fas {% if category == 'error' %}fa-exclamation-triangle{% elif category == 'success' %}fa-check-circle{% elif category == 'info' %}fa-info-circle{% else %}fa-bell{% endif %} text-sm"></i>
+                                </div>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-semibold {% if category == 'error' %}text-red-800{% elif category == 'success' %}text-green-800{% elif category == 'info' %}text-blue-800{% else %}text-gray-800{% endif %}">
+                                    {{ message }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Header -->
+    <header class="header-gradient text-white shadow-2xl relative overflow-hidden">
+        <div class="absolute inset-0 bg-black opacity-10"></div>
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-6">
+                <div class="flex items-center space-x-4">
+                    <div class="h-12 w-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <i class="fas fa-shield-alt text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold tracking-tight">SSA Database System</h1>
+                        <p class="text-blue-100 text-sm font-medium">Social Security Administration Portal</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <!-- Dark Mode Toggle -->
+                    <button id="theme-toggle" class="theme-toggle bg-white bg-opacity-20 hover:bg-opacity-30 p-2 rounded-xl transition-all duration-300">
+                        <i id="theme-icon" class="fas fa-moon text-white text-lg"></i>
+                    </button>
+                    
+                    <div class="text-right">
+                        <div class="flex items-center space-x-2">
+                            <div class="status-indicator">
+                                <div class="h-8 w-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user text-sm"></i>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-white">{{ g.username or session.username }}</p>
+                                <p class="text-xs text-blue-200">{{ g.user_info.name if g.user_info else '' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-8 w-px bg-white bg-opacity-30"></div>
+                    <a href="{{ url_for('logout') }}" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 hover:shadow-lg hover:scale-105">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+        <!-- Decorative elements -->
+        <div class="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full -translate-y-32 translate-x-32"></div>
+        <div class="absolute bottom-0 left-0 w-48 h-48 bg-white opacity-5 rounded-full translate-y-24 -translate-x-24"></div>
+    </header>
+
+    <div class="flex">
+        <!-- Sidebar -->
+        <nav class="w-72 sidebar-gradient shadow-2xl min-h-screen border-r border-gray-200 dark:border-gray-700">
+            <div class="p-6">
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-800 dark:text-gray-200 mb-2">Navigation</h2>
+                    <div class="h-1 w-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"></div>
+                </div>
+                
+                <ul class="space-y-3">
+                    <li>
+                        <a href="{{ url_for('dashboard') }}" class="sidebar-item flex items-center px-5 py-3 rounded-xl text-gray-700 font-medium {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 text-white mr-4 shadow-lg">
+                                <i class="fas fa-tachometer-alt"></i>
+                            </div>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    
+                    {% if g.user_role in ['admin', 'clerk', 'viewer', 'benefits'] %}
+                    <li>
+                        <a href="{{ url_for('persons') }}" class="sidebar-item flex items-center px-5 py-3 rounded-xl text-gray-700 font-medium {% if request.endpoint in ['persons', 'person_detail', 'create_person'] %}active{% endif %}">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-green-600 text-white mr-4 shadow-lg">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <span>Persons</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if g.user_role in ['admin', 'benefits'] %}
+                    <li>
+                        <a href="{{ url_for('benefits') }}" class="sidebar-item flex items-center px-5 py-3 rounded-xl text-gray-700 font-medium {% if request.endpoint in ['benefits', 'create_benefit'] %}active{% endif %}">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-500 to-orange-500 text-white mr-4 shadow-lg">
+                                <i class="fas fa-hand-holding-usd"></i>
+                            </div>
+                            <span>Benefits</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if g.user_role in ['admin', 'clerk'] %}
+                    <li>
+                        <a href="{{ url_for('employment') }}" class="sidebar-item flex items-center px-5 py-3 rounded-xl text-gray-700 font-medium {% if request.endpoint == 'employment' %}active{% endif %}">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 text-white mr-4 shadow-lg">
+                                <i class="fas fa-briefcase"></i>
+                            </div>
+                            <span>Employment</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if g.user_role in ['admin', 'viewer'] %}
+                    <li>
+                        <a href="{{ url_for('reports') }}" class="sidebar-item flex items-center px-5 py-3 rounded-xl text-gray-700 font-medium {% if request.endpoint == 'reports' %}active{% endif %}">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-red-500 to-pink-500 text-white mr-4 shadow-lg">
+                                <i class="fas fa-chart-bar"></i>
+                            </div>
+                            <span>Reports</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if g.user_role == 'admin' %}
+                    <li>
+                        <a href="{{ url_for('sql_runner') }}" class="sidebar-item flex items-center px-5 py-3 rounded-xl text-gray-700 font-medium {% if request.endpoint == 'sql_runner' %}active{% endif %}">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-gray-700 to-gray-900 text-white mr-4 shadow-lg">
+                                <i class="fas fa-terminal"></i>
+                            </div>
+                            <span>SQL Runner</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                
+                <!-- User Role Badge -->
+                <div class="mt-8 p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 rounded-xl border border-gray-200 dark:border-gray-600">
+                    <div class="flex items-center space-x-3">
+                        <div class="h-10 w-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">
+                            {{ g.user_info.name[0] if g.user_info else 'U' }}
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">{{ g.user_info.name if g.user_info else 'User' }}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ g.user_role.title() }} Access</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-8 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 min-h-screen">
+            <div class="animate-fade-in">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript for auto-hide flash messages and dark mode -->
+    <script>
+        // Dark mode functionality
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const html = document.documentElement;
+        
+        // Check for saved theme preference or default to light mode
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        
+        // Apply the saved theme on page load
+        if (currentTheme === 'dark') {
+            html.classList.add('dark');
+            themeIcon.classList.remove('fa-moon');
+            themeIcon.classList.add('fa-sun');
+        }
+        
+        // Toggle theme function
+        function toggleTheme() {
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                themeIcon.classList.remove('fa-sun');
+                themeIcon.classList.add('fa-moon');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+        
+        // Add click event listener to theme toggle button
+        themeToggle.addEventListener('click', toggleTheme);
+        
+        // Auto-hide flash messages after 5 seconds
+        setTimeout(function() {
+            const messages = document.querySelectorAll('.fixed.top-6.right-6 > div');
+            messages.forEach(function(message) {
+                message.style.opacity = '0';
+                message.style.transition = 'opacity 0.5s';
+                setTimeout(function() {
+                    message.remove();
+                }, 500);
+            });
+        }, 5000);
+    </script>
+</body>
+</html>

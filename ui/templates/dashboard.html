@@ -1,0 +1,771 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SSA Database Management System{% endblock %}
+
+{% block head %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .chart-skeleton {
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 200% 100%;
+        animation: loading 1.5s infinite;
+        border-radius: 8px;
+        height: 300px;
+    }
+    
+    @keyframes loading {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+    
+    .fade-in {
+        opacity: 0;
+        animation: fadeIn 0.6s ease-in-out forwards;
+    }
+    
+    @keyframes fadeIn {
+        to { opacity: 1; }
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+        transition: all 0.3s ease;
+    }
+    
+    .chart-container:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    
+    .date-picker-btn {
+        transition: all 0.2s ease;
+    }
+    
+    .date-picker-btn:hover {
+        transform: scale(1.05);
+    }
+    
+    .date-picker-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Welcome Section -->
+    <div class="glass-effect rounded-3xl shadow-2xl p-8 border border-white border-opacity-20">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-6">
+                <div class="relative">
+                    <div class="h-20 w-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-xl">
+                        <i class="fas fa-user-circle text-white text-3xl"></i>
+                    </div>
+                    <div class="absolute -bottom-2 -right-2 h-6 w-6 bg-green-500 rounded-full border-4 border-white"></div>
+                </div>
+                <div>
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">Welcome back, {{ g.username }}!</h1>
+                    <p class="text-lg text-gray-600 mb-1">{{ g.user_info.description }}</p>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-3 py-1 bg-gradient-to-r from-blue-100 to-purple-100 text-blue-800 rounded-full text-sm font-semibold">
+                            {{ g.user_info.name }}
+                        </span>
+                        <span class="text-gray-400">•</span>
+                        <span class="text-sm text-gray-500">{{ "Today" }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hidden lg:block">
+                <div class="text-right">
+                    <p class="text-sm text-gray-500 mb-1">System Status</p>
+                    <div class="flex items-center space-x-2">
+                        <div class="h-2 w-2 bg-green-500 rounded-full animate-pulse"></div>
+                        <span class="text-sm font-semibold text-green-600">All Systems Operational</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Role-specific Content -->
+    {% if g.user_role == 'admin' %}
+        <!-- Admin Dashboard -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="card-hover bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 text-white rounded-3xl shadow-2xl p-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -translate-y-16 translate-x-16"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-14 w-14 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-users text-2xl"></i>
+                        </div>
+                        <div class="text-right">
+                            <div class="h-2 w-2 bg-green-400 rounded-full animate-pulse"></div>
+                        </div>
+                    </div>
+                    <p class="text-blue-100 text-sm font-semibold mb-2">Total Active Persons</p>
+                    <p class="text-4xl font-bold mb-1">{{ stats.total_persons or 0 }}</p>
+                    <p class="text-xs text-blue-200">↗ +12% from last month</p>
+                </div>
+            </div>
+            
+            <div class="card-hover bg-gradient-to-br from-green-500 via-green-600 to-emerald-700 text-white rounded-3xl shadow-2xl p-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -translate-y-16 translate-x-16"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-14 w-14 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-hand-holding-usd text-2xl"></i>
+                        </div>
+                        <div class="text-right">
+                            <div class="h-2 w-2 bg-yellow-400 rounded-full animate-pulse"></div>
+                        </div>
+                    </div>
+                    <p class="text-green-100 text-sm font-semibold mb-2">Active Benefits</p>
+                    <p class="text-4xl font-bold mb-1">{{ stats.active_benefits or 0 }}</p>
+                    <p class="text-xs text-green-200">↗ +8% from last month</p>
+                </div>
+            </div>
+            
+            <div class="card-hover bg-gradient-to-br from-purple-500 via-purple-600 to-indigo-700 text-white rounded-3xl shadow-2xl p-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -translate-y-16 translate-x-16"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-14 w-14 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-building text-2xl"></i>
+                        </div>
+                        <div class="text-right">
+                            <div class="h-2 w-2 bg-blue-400 rounded-full animate-pulse"></div>
+                        </div>
+                    </div>
+                    <p class="text-purple-100 text-sm font-semibold mb-2">Total Employers</p>
+                    <p class="text-4xl font-bold mb-1">{{ stats.total_employers or 0 }}</p>
+                    <p class="text-xs text-purple-200">↗ +5% from last month</p>
+                </div>
+            </div>
+            
+            <div class="card-hover bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 text-white rounded-3xl shadow-2xl p-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -translate-y-16 translate-x-16"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="h-14 w-14 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-rupee-sign text-2xl"></i>
+                        </div>
+                        <div class="text-right">
+                            <div class="h-2 w-2 bg-green-400 rounded-full animate-pulse"></div>
+                        </div>
+                    </div>
+                    <p class="text-orange-100 text-sm font-semibold mb-2">Monthly Payout</p>
+                    <p class="text-4xl font-bold mb-1">₹{{ stats.monthly_payout or 0 }}</p>
+                    <p class="text-xs text-orange-200">↗ +15% from last month</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Charts Section -->
+        <div class="glass-effect rounded-3xl shadow-2xl p-8 border border-white border-opacity-20 fade-in">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Analytics Dashboard</h2>
+                    <p class="text-gray-600">Real-time insights and data visualization</p>
+                </div>
+                <div class="h-12 w-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl flex items-center justify-center">
+                    <i class="fas fa-chart-line text-white"></i>
+                </div>
+            </div>
+
+            <!-- Date Range Picker for Line Chart -->
+            <div class="mb-6">
+                <div class="flex flex-wrap gap-2">
+                    <button class="date-picker-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium" data-months="1">
+                        Last 30 Days
+                    </button>
+                    <button class="date-picker-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium" data-months="3">
+                        3 Months
+                    </button>
+                    <button class="date-picker-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium" data-months="6">
+                        6 Months
+                    </button>
+                    <button class="date-picker-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium active" data-months="12">
+                        1 Year
+                    </button>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Benefits Distribution Pie Chart -->
+                <div class="bg-white rounded-2xl p-6 shadow-lg chart-container">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-chart-pie text-blue-500 mr-2"></i>
+                        Benefits Distribution
+                    </h3>
+                    <div id="benefitsChart-skeleton" class="chart-skeleton"></div>
+                    <canvas id="benefitsChart" style="display: none;"></canvas>
+                </div>
+
+                <!-- Monthly Trends Line Chart -->
+                <div class="bg-white rounded-2xl p-6 shadow-lg chart-container">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-chart-line text-green-500 mr-2"></i>
+                        Monthly Contribution Trends
+                    </h3>
+                    <div id="trendsChart-skeleton" class="chart-skeleton"></div>
+                    <canvas id="trendsChart" style="display: none;"></canvas>
+                </div>
+
+                <!-- Top Employers Bar Chart -->
+                <div class="bg-white rounded-2xl p-6 shadow-lg chart-container">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-chart-bar text-purple-500 mr-2"></i>
+                        Top 5 Employers by Contribution
+                    </h3>
+                    <div id="employersChart-skeleton" class="chart-skeleton"></div>
+                    <canvas id="employersChart" style="display: none;"></canvas>
+                </div>
+
+                <!-- Benefits Status Doughnut Chart -->
+                <div class="bg-white rounded-2xl p-6 shadow-lg chart-container">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-chart-doughnut text-orange-500 mr-2"></i>
+                        Benefits Status Overview
+                    </h3>
+                    <div id="statusChart-skeleton" class="chart-skeleton"></div>
+                    <canvas id="statusChart" style="display: none;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="glass-effect rounded-3xl shadow-2xl p-8 border border-white border-opacity-20">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Quick Actions</h2>
+                    <p class="text-gray-600">Frequently used administrative tasks</p>
+                </div>
+                <div class="h-12 w-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center">
+                    <i class="fas fa-bolt text-white"></i>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <a href="{{ url_for('create_person') }}" class="card-hover group bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-2xl border border-blue-200 transition-all duration-300">
+                    <div class="flex items-center mb-4">
+                        <div class="h-12 w-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform duration-300">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="font-bold text-gray-800">Add New Person</h3>
+                            <p class="text-sm text-gray-600">Register citizen</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 leading-relaxed">Register a new person in the SSA database system with complete profile information.</p>
+                    <div class="mt-4 flex items-center text-blue-600 text-sm font-semibold">
+                        <span>Get Started</span>
+                        <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform duration-300"></i>
+                    </div>
+                </a>
+                
+                <a href="{{ url_for('create_benefit') }}" class="card-hover group bg-gradient-to-br from-green-50 to-green-100 p-6 rounded-2xl border border-green-200 transition-all duration-300">
+                    <div class="flex items-center mb-4">
+                        <div class="h-12 w-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform duration-300">
+                            <i class="fas fa-plus-circle"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="font-bold text-gray-800">Process Benefit</h3>
+                            <p class="text-sm text-gray-600">Create benefit record</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 leading-relaxed">Create and manage benefit records for retirement, disability, and survivor benefits.</p>
+                    <div class="mt-4 flex items-center text-green-600 text-sm font-semibold">
+                        <span>Process Now</span>
+                        <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform duration-300"></i>
+                    </div>
+                </a>
+                
+                <a href="{{ url_for('reports') }}" class="card-hover group bg-gradient-to-br from-purple-50 to-purple-100 p-6 rounded-2xl border border-purple-200 transition-all duration-300">
+                    <div class="flex items-center mb-4">
+                        <div class="h-12 w-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform duration-300">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="font-bold text-gray-800">View Reports</h3>
+                            <p class="text-sm text-gray-600">System analytics</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 leading-relaxed">Access comprehensive analytics, reports, and insights about system performance.</p>
+                    <div class="mt-4 flex items-center text-purple-600 text-sm font-semibold">
+                        <span>View Analytics</span>
+                        <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform duration-300"></i>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+    {% elif g.user_role == 'clerk' %}
+        <!-- Clerk Dashboard -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-bold text-gray-900 mb-4">Clerk Dashboard</h2>
+            <p class="text-gray-600 mb-6">You have access to person and employment record management.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-4 bg-blue-50 rounded-lg">
+                    <h3 class="font-medium text-gray-900 mb-2">Person Management</h3>
+                    <p class="text-sm text-gray-600 mb-4">View, create, and update person records</p>
+                    <a href="{{ url_for('persons') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-users mr-2"></i>Manage Persons
+                    </a>
+                </div>
+                
+                <div class="p-4 bg-green-50 rounded-lg">
+                    <h3 class="font-medium text-gray-900 mb-2">Employment Records</h3>
+                    <p class="text-sm text-gray-600 mb-4">View and manage employment information</p>
+                    <a href="{{ url_for('employment') }}" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-briefcase mr-2"></i>View Employment
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    {% elif g.user_role == 'viewer' %}
+        <!-- Viewer Dashboard -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-bold text-gray-900 mb-4">Viewer Dashboard</h2>
+            <p class="text-gray-600 mb-6">You have read-only access to all system data.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-4 bg-blue-50 rounded-lg">
+                    <h3 class="font-medium text-gray-900 mb-2">Person Records</h3>
+                    <p class="text-sm text-gray-600 mb-4">View all person information</p>
+                    <a href="{{ url_for('persons') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-users mr-2"></i>View Persons
+                    </a>
+                </div>
+                
+                <div class="p-4 bg-purple-50 rounded-lg">
+                    <h3 class="font-medium text-gray-900 mb-2">System Reports</h3>
+                    <p class="text-sm text-gray-600 mb-4">Access analytics and reports</p>
+                    <a href="{{ url_for('reports') }}" class="inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-chart-bar mr-2"></i>View Reports
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    {% elif g.user_role == 'benefits' %}
+        <!-- Benefits Processor Dashboard -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-bold text-gray-900 mb-4">Benefits Processor Dashboard</h2>
+            <p class="text-gray-600 mb-6">You can process benefits and view person information for verification.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-4 bg-green-50 rounded-lg">
+                    <h3 class="font-medium text-gray-900 mb-2">Benefits Management</h3>
+                    <p class="text-sm text-gray-600 mb-4">View and create benefit records</p>
+                    <a href="{{ url_for('benefits') }}" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-hand-holding-usd mr-2"></i>Manage Benefits
+                    </a>
+                </div>
+                
+                <div class="p-4 bg-blue-50 rounded-lg">
+                    <h3 class="font-medium text-gray-900 mb-2">Person Lookup</h3>
+                    <p class="text-sm text-gray-600 mb-4">Search for person information</p>
+                    <a href="{{ url_for('persons') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-search mr-2"></i>Search Persons
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- System Information -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">System Information</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h3 class="font-medium text-gray-900 mb-2">Your Role</h3>
+                <p class="text-gray-600">{{ g.user_info.name }}</p>
+                <p class="text-sm text-gray-500 mt-1">{{ g.user_info.description }}</p>
+            </div>
+            <div>
+                <h3 class="font-medium text-gray-900 mb-2">Permissions</h3>
+                <div class="flex flex-wrap gap-2">
+                    {% for permission in g.user_info.permissions %}
+                        <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                            {{ permission.replace('_', ' ').title() }}
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Chart instances
+let benefitsChart, trendsChart, employersChart, statusChart;
+
+// Chart configurations with gradients and animations
+const chartConfig = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: {
+            position: 'bottom',
+            labels: {
+                padding: 20,
+                usePointStyle: true,
+                font: {
+                    size: 12
+                }
+            }
+        },
+        tooltip: {
+            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+            titleColor: 'white',
+            bodyColor: 'white',
+            borderColor: 'rgba(255, 255, 255, 0.1)',
+            borderWidth: 1,
+            cornerRadius: 8,
+            displayColors: true
+        }
+    },
+    animation: {
+        duration: 1500,
+        easing: 'easeInOutQuart'
+    }
+};
+
+// Create gradient function
+function createGradient(ctx, colors) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+    colors.forEach((color, index) => {
+        gradient.addColorStop(index / (colors.length - 1), color);
+    });
+    return gradient;
+}
+
+// Initialize charts when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    const userRole = '{{ g.user_role }}';
+    if (userRole === 'admin') {
+        initializeCharts();
+        setupDateRangePicker();
+    }
+});
+
+function initializeCharts() {
+    loadBenefitsChart();
+    loadTrendsChart(12);
+    loadEmployersChart();
+    loadStatusChart();
+}
+
+function setupDateRangePicker() {
+    document.querySelectorAll('.date-picker-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Remove active class from all buttons
+            document.querySelectorAll('.date-picker-btn').forEach(b => b.classList.remove('active'));
+            // Add active class to clicked button
+            this.classList.add('active');
+            
+            const months = parseInt(this.dataset.months);
+            loadTrendsChart(months);
+        });
+    });
+}
+
+async function loadBenefitsChart() {
+    try {
+        const response = await fetch('/api/chart/benefits-distribution');
+        const data = await response.json();
+        
+        if (data.error) {
+            showChartError('benefitsChart', data.error);
+            return;
+        }
+
+        const ctx = document.getElementById('benefitsChart').getContext('2d');
+        const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0'];
+        
+        benefitsChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: data.map(item => item.Benefit_Type || 'Unknown'),
+                datasets: [{
+                    data: data.map(item => item.count),
+                    backgroundColor: colors,
+                    borderColor: colors.map(color => color + '80'),
+                    borderWidth: 2,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                ...chartConfig,
+                plugins: {
+                    ...chartConfig.plugins,
+                    tooltip: {
+                        ...chartConfig.plugins.tooltip,
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                return `${context.label}: ${context.parsed} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        showChart('benefitsChart');
+    } catch (error) {
+        showChartError('benefitsChart', 'Failed to load benefits data');
+    }
+}
+
+async function loadTrendsChart(months) {
+    try {
+        // Show skeleton while loading
+        if (trendsChart) {
+            trendsChart.destroy();
+            hideChart('trendsChart');
+        }
+
+        const response = await fetch(`/api/chart/monthly-trends?months=${months}`);
+        const data = await response.json();
+        
+        if (data.error) {
+            showChartError('trendsChart', data.error);
+            return;
+        }
+
+        const ctx = document.getElementById('trendsChart').getContext('2d');
+        const gradient = createGradient(ctx, ['rgba(54, 162, 235, 0.8)', 'rgba(54, 162, 235, 0.1)']);
+        
+        trendsChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.map(item => {
+                    const date = new Date(item.month + '-01');
+                    return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                }),
+                datasets: [{
+                    label: 'Total Contributions',
+                    data: data.map(item => item.total_amount || 0),
+                    borderColor: '#36A2EB',
+                    backgroundColor: gradient,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#36A2EB',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.1)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return '₹' + value.toLocaleString();
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.1)'
+                        }
+                    }
+                },
+                plugins: {
+                    ...chartConfig.plugins,
+                    tooltip: {
+                        ...chartConfig.plugins.tooltip,
+                        callbacks: {
+                            label: function(context) {
+                                return `Contributions: ₹${context.parsed.y.toLocaleString()}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        showChart('trendsChart');
+    } catch (error) {
+        showChartError('trendsChart', 'Failed to load trends data');
+    }
+}
+
+async function loadEmployersChart() {
+    try {
+        const response = await fetch('/api/chart/top-employers');
+        const data = await response.json();
+        
+        if (data.error) {
+            showChartError('employersChart', data.error);
+            return;
+        }
+
+        const ctx = document.getElementById('employersChart').getContext('2d');
+        const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+        
+        employersChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.map(item => item.Company_Name || 'Unknown'),
+                datasets: [{
+                    label: 'Total Contributions',
+                    data: data.map(item => item.total_contribution || 0),
+                    backgroundColor: colors,
+                    borderColor: colors.map(color => color + '80'),
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.1)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return '₹' + value.toLocaleString();
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            maxRotation: 45
+                        }
+                    }
+                },
+                plugins: {
+                    ...chartConfig.plugins,
+                    tooltip: {
+                        ...chartConfig.plugins.tooltip,
+                        callbacks: {
+                            label: function(context) {
+                                return `Contributions: ₹${context.parsed.y.toLocaleString()}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        showChart('employersChart');
+    } catch (error) {
+        showChartError('employersChart', 'Failed to load employers data');
+    }
+}
+
+async function loadStatusChart() {
+    try {
+        const response = await fetch('/api/chart/benefits-status');
+        const data = await response.json();
+        
+        if (data.error) {
+            showChartError('statusChart', data.error);
+            return;
+        }
+
+        const ctx = document.getElementById('statusChart').getContext('2d');
+        const colors = ['#4BC0C0', '#FF6384'];
+        
+        statusChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: data.map(item => item.status),
+                datasets: [{
+                    data: data.map(item => item.count),
+                    backgroundColor: colors,
+                    borderColor: colors.map(color => color + '80'),
+                    borderWidth: 2,
+                    hoverOffset: 15,
+                    cutout: '60%'
+                }]
+            },
+            options: {
+                ...chartConfig,
+                plugins: {
+                    ...chartConfig.plugins,
+                    tooltip: {
+                        ...chartConfig.plugins.tooltip,
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                return `${context.label}: ${context.parsed} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        showChart('statusChart');
+    } catch (error) {
+        showChartError('statusChart', 'Failed to load status data');
+    }
+}
+
+function showChart(chartId) {
+    const skeleton = document.getElementById(chartId + '-skeleton');
+    const canvas = document.getElementById(chartId);
+    
+    skeleton.style.display = 'none';
+    canvas.style.display = 'block';
+    canvas.classList.add('fade-in');
+}
+
+function hideChart(chartId) {
+    const skeleton = document.getElementById(chartId + '-skeleton');
+    const canvas = document.getElementById(chartId);
+    
+    skeleton.style.display = 'block';
+    canvas.style.display = 'none';
+    canvas.classList.remove('fade-in');
+}
+
+function showChartError(chartId, message) {
+    const skeleton = document.getElementById(chartId + '-skeleton');
+    skeleton.innerHTML = `
+        <div class="flex items-center justify-center h-full text-gray-500">
+            <div class="text-center">
+                <i class="fas fa-exclamation-triangle text-2xl mb-2"></i>
+                <p class="text-sm">${message}</p>
+            </div>
+        </div>
+    `;
+    skeleton.style.background = '#f9f9f9';
+    skeleton.style.animation = 'none';
+}
+
+// Handle window resize for responsive charts
+window.addEventListener('resize', function() {
+    if (benefitsChart) benefitsChart.resize();
+    if (trendsChart) trendsChart.resize();
+    if (employersChart) employersChart.resize();
+    if (statusChart) statusChart.resize();
+});
+</script>
+
+{% endblock %}

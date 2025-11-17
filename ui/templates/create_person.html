@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Create Person - SSA Database Management System{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Create New Person</h1>
+            <p class="text-gray-600">Add a new person to the SSA database</p>
+        </div>
+        <a href="{{ url_for('persons') }}" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg">
+            <i class="fas fa-arrow-left mr-2"></i>Back to Persons
+        </a>
+    </div>
+
+    <!-- Form -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <form method="POST" class="space-y-6">
+            <!-- Personal Information -->
+            <div>
+                <h2 class="text-lg font-medium text-gray-900 mb-4">Personal Information</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="ssn" class="block text-sm font-medium text-gray-700">SSN *</label>
+                        <input type="text" id="ssn" name="ssn" required maxlength="9" pattern="[0-9]{9}"
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                               placeholder="123456789">
+                        <p class="mt-1 text-sm text-gray-500">9-digit Social Security Number</p>
+                    </div>
+                    
+                    <div>
+                        <label for="first_name" class="block text-sm font-medium text-gray-700">First Name *</label>
+                        <input type="text" id="first_name" name="first_name" required
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                               placeholder="John">
+                    </div>
+                    
+                    <div>
+                        <label for="middle_name" class="block text-sm font-medium text-gray-700">Middle Name</label>
+                        <input type="text" id="middle_name" name="middle_name"
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                               placeholder="Michael">
+                    </div>
+                    
+                    <div>
+                        <label for="last_name" class="block text-sm font-medium text-gray-700">Last Name *</label>
+                        <input type="text" id="last_name" name="last_name" required
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                               placeholder="Doe">
+                    </div>
+                    
+                    <div>
+                        <label for="dob" class="block text-sm font-medium text-gray-700">Date of Birth *</label>
+                        <input type="date" id="dob" name="dob" required
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label for="gender" class="block text-sm font-medium text-gray-700">Gender *</label>
+                        <select id="gender" name="gender" required
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Gender</option>
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                            <option value="O">Other</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Information -->
+            <div>
+                <h2 class="text-lg font-medium text-gray-900 mb-4">Contact Information</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number</label>
+                        <input type="tel" id="phone" name="phone"
+                               class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                               placeholder="9876543210">
+                    </div>
+                    
+                    <div class="md:col-span-2">
+                        <label for="address" class="block text-sm font-medium text-gray-700">Current Address</label>
+                        <textarea id="address" name="address" rows="3"
+                                  class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                  placeholder="123 Main Street, City, State, ZIP"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SSA Office Assignment -->
+            <div>
+                <h2 class="text-lg font-medium text-gray-900 mb-4">SSA Office Assignment</h2>
+                <div>
+                    <label for="office_id" class="block text-sm font-medium text-gray-700">SSA Office *</label>
+                    <select id="office_id" name="office_id" required
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Select SSA Office</option>
+                        {% for office in offices %}
+                        <option value="{{ office.Office_ID }}">{{ office.Office_Location }} ({{ office.Region_Code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+                <a href="{{ url_for('persons') }}" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-6 py-2 rounded-lg">
+                    Cancel
+                </a>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg">
+                    <i class="fas fa-save mr-2"></i>Create Person
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// SSN input formatting
+document.getElementById('ssn').addEventListener('input', function(e) {
+    // Remove any non-numeric characters
+    e.target.value = e.target.value.replace(/\D/g, '');
+    
+    // Limit to 9 digits
+    if (e.target.value.length > 9) {
+        e.target.value = e.target.value.slice(0, 9);
+    }
+});
+
+// Phone number formatting
+document.getElementById('phone').addEventListener('input', function(e) {
+    // Remove any non-numeric characters
+    e.target.value = e.target.value.replace(/\D/g, '');
+    
+    // Limit to 10 digits
+    if (e.target.value.length > 10) {
+        e.target.value = e.target.value.slice(0, 10);
+    }
+});
+
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const ssn = document.getElementById('ssn').value;
+    const firstName = document.getElementById('first_name').value;
+    const lastName = document.getElementById('last_name').value;
+    const dob = document.getElementById('dob').value;
+    const gender = document.getElementById('gender').value;
+    const officeId = document.getElementById('office_id').value;
+    
+    if (ssn.length !== 9) {
+        e.preventDefault();
+        alert('SSN must be exactly 9 digits');
+        return;
+    }
+    
+    if (!firstName.trim() || !lastName.trim()) {
+        e.preventDefault();
+        alert('First name and last name are required');
+        return;
+    }
+    
+    if (!dob) {
+        e.preventDefault();
+        alert('Date of birth is required');
+        return;
+    }
+    
+    if (!gender) {
+        e.preventDefault();
+        alert('Gender is required');
+        return;
+    }
+    
+    if (!officeId) {
+        e.preventDefault();
+        alert('SSA Office assignment is required');
+        return;
+    }
+});
+</script>
+{% endblock %}

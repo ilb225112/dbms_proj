@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Benefits - SSA Database Management System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Benefits</h1>
+            <p class="text-gray-600">Manage benefit records in the SSA database</p>
+        </div>
+        {% if g.user_role in ['admin', 'benefits'] %}
+        <a href="{{ url_for('create_benefit') }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center">
+            <i class="fas fa-plus mr-2"></i>Process New Benefit
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Filter Options -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1">
+                <input type="text" id="searchInput" placeholder="Search by SSN, name, or benefit type..." 
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+            </div>
+            <div class="flex gap-2">
+                <select id="statusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                    <option value="">All Status</option>
+                    <option value="Active">Active</option>
+                    <option value="Suspended">Suspended</option>
+                    <option value="Closed">Closed</option>
+                </select>
+                <select id="typeFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                    <option value="">All Types</option>
+                    <option value="Retirement">Retirement</option>
+                    <option value="Disability">Disability</option>
+                    <option value="Survivor">Survivor</option>
+                </select>
+                <button onclick="filterTable()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg">
+                    <i class="fas fa-filter mr-1"></i>Filter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Benefits Table -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200" id="benefitsTable">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Benefit ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Person</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Benefit Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Start Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monthly Amount</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Office</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for benefit in benefits %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
+                            #{{ benefit.Benefit_ID }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">
+                                {{ benefit.First_Name }} {{ benefit.Last_Name }}
+                            </div>
+                            <div class="text-sm text-gray-500 font-mono">{{ benefit.SSN }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                                {% if benefit.Benefit_Type == 'Retirement' %}bg-blue-100 text-blue-800
+                                {% elif benefit.Benefit_Type == 'Disability' %}bg-yellow-100 text-yellow-800
+                                {% else %}bg-purple-100 text-purple-800{% endif %}">
+                                {{ benefit.Benefit_Type }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ benefit.Start_Date }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ benefit.End_Date or 'Ongoing' }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            ₹{{ benefit.Monthly_Amount }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                                {% if benefit.Status == 'Active' %}bg-green-100 text-green-800
+                                {% elif benefit.Status == 'Suspended' %}bg-yellow-100 text-yellow-800
+                                {% else %}bg-red-100 text-red-800{% endif %}">
+                                {{ benefit.Status }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ benefit.Office_Location }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    {% if not benefits %}
+    <div class="bg-white rounded-lg shadow p-12 text-center">
+        <i class="fas fa-hand-holding-usd text-gray-400 text-6xl mb-4"></i>
+        <h3 class="text-lg font-medium text-gray-900 mb-2">No benefits found</h3>
+        <p class="text-gray-600 mb-4">There are no benefit records in the database.</p>
+        {% if g.user_role in ['admin', 'benefits'] %}
+        <a href="{{ url_for('create_benefit') }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
+            <i class="fas fa-plus mr-2"></i>Process First Benefit
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Summary Statistics -->
+    {% if benefits %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-check-circle text-green-500 text-2xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Active Benefits</p>
+                    <p class="text-2xl font-bold text-gray-900">
+                        {{ benefits | selectattr('Status', 'equalto', 'Active') | list | length }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-rupee-sign text-blue-500 text-2xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Total Monthly Payout</p>
+                    <p class="text-2xl font-bold text-gray-900">
+                        ₹{{ benefits | selectattr('Status', 'equalto', 'Active') | sum(attribute='Monthly_Amount') }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-chart-pie text-purple-500 text-2xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Total Benefits</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ benefits | length }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function filterTable() {
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const typeFilter = document.getElementById('typeFilter');
+    const table = document.getElementById('benefitsTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    const searchTerm = searchInput.value.toLowerCase();
+    const statusTerm = statusFilter.value;
+    const typeTerm = typeFilter.value;
+    
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const personName = row.cells[1].textContent.toLowerCase();
+        const ssn = row.cells[1].textContent.toLowerCase();
+        const benefitType = row.cells[2].textContent.trim();
+        const status = row.cells[6].textContent.trim();
+        
+        const matchesSearch = personName.includes(searchTerm) || ssn.includes(searchTerm) || benefitType.toLowerCase().includes(searchTerm);
+        const matchesStatus = !statusTerm || status === statusTerm;
+        const matchesType = !typeTerm || benefitType === typeTerm;
+        
+        if (matchesSearch && matchesStatus && matchesType) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    }
+}
+
+// Add event listeners
+document.getElementById('searchInput').addEventListener('input', filterTable);
+document.getElementById('statusFilter').addEventListener('change', filterTable);
+document.getElementById('typeFilter').addEventListener('change', filterTable);
+</script>
+{% endblock %}

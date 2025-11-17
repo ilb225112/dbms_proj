@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person.First_Name }} {{ person.Last_Name }} - Person Details{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">{{ person.First_Name }} {{ person.Middle_Name or '' }} {{ person.Last_Name }}</h1>
+            <p class="text-gray-600">SSN: {{ person.SSN }}</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{{ url_for('persons') }}" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Persons
+            </a>
+            {% if g.user_role in ['admin', 'clerk'] %}
+            <button onclick="toggleEditMode()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg">
+                <i class="fas fa-edit mr-2"></i>Edit
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Person Information -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Personal Information</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">First Name</label>
+                <p id="first-name-display" class="mt-1 text-sm text-gray-900">{{ person.First_Name }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Middle Name</label>
+                <p id="middle-name-display" class="mt-1 text-sm text-gray-900">{{ person.Middle_Name or 'Not provided' }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Last Name</label>
+                <p id="last-name-display" class="mt-1 text-sm text-gray-900">{{ person.Last_Name }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Date of Birth</label>
+                <p class="mt-1 text-sm text-gray-900">{{ person.Date_of_Birth }}</p>
+                <p class="text-xs text-gray-500">Cannot be modified</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Gender</label>
+                <p class="mt-1 text-sm text-gray-900">{{ person.Gender }}</p>
+                <p class="text-xs text-gray-500">Cannot be modified</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Status</label>
+                <span class="mt-1 px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                    {% if person.Status == 'Active' %}bg-green-100 text-green-800
+                    {% elif person.Status == 'Inactive' %}bg-yellow-100 text-yellow-800
+                    {% else %}bg-red-100 text-red-800{% endif %}">
+                    {{ person.Status }}
+                </span>
+                <p class="text-xs text-gray-500 mt-1">Cannot be modified</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Phone Number</label>
+                <p id="phone-display" class="mt-1 text-sm text-gray-900">{{ person.Phone_Number or 'Not provided' }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Current Address</label>
+                <p id="address-display" class="mt-1 text-sm text-gray-900">{{ person.Current_Address or 'Not provided' }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">SSA Office</label>
+                <p class="mt-1 text-sm text-gray-900">{{ person.Office_Location }}</p>
+                <p class="text-xs text-gray-500">{{ person.Region_Code }} - Cannot be modified</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employment Records -->
+    {% if employment_data %}
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Employment History</h2>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Industry</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Start Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quarterly Wages</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Year/Quarter</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for emp in employment_data %}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {{ emp.Company_Name }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ emp.Industry_Type }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ emp.Employment_Start_Date }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ emp.Employment_End_Date or 'Current' }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            ₹{{ emp.Quarterly_Wages }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            Q{{ emp.Quarter }} {{ emp.Year }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Benefits Records -->
+    {% if benefits_data %}
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Benefits History</h2>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Benefit Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Start Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monthly Amount</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Office</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for benefit in benefits_data %}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {{ benefit.Benefit_Type }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ benefit.Start_Date }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ benefit.End_Date or 'Ongoing' }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            ₹{{ benefit.Monthly_Amount }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                                {% if benefit.Status == 'Active' %}bg-green-100 text-green-800
+                                {% elif benefit.Status == 'Suspended' %}bg-yellow-100 text-yellow-800
+                                {% else %}bg-red-100 text-red-800{% endif %}">
+                                {{ benefit.Status }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ benefit.Office_Location }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Payment Records -->
+    {% if payment_data %}
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Payment History</h2>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employer Contribution</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SS Tax</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Medicare Tax</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for payment in payment_data %}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ payment.Payment_Date }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {{ payment.Company_Name }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            ₹{{ payment.Employer_Contribution }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            ₹{{ payment.Social_Security_Tax_Amount }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            ₹{{ payment.Medicare_Tax_Amount }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            ₹{{ payment.Employer_Contribution + payment.Social_Security_Tax_Amount + payment.Medicare_Tax_Amount }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- No Data Messages -->
+    {% if not employment_data and not benefits_data and not payment_data %}
+    <div class="bg-white rounded-lg shadow p-12 text-center">
+        <i class="fas fa-info-circle text-gray-400 text-6xl mb-4"></i>
+        <h3 class="text-lg font-medium text-gray-900 mb-2">Limited Information Available</h3>
+        <p class="text-gray-600">Additional records are only visible to administrators and viewers.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function toggleEditMode() {
+    // Get current values
+    const currentFirstName = document.getElementById('first-name-display').textContent;
+    const currentMiddleName = document.getElementById('middle-name-display').textContent;
+    const currentLastName = document.getElementById('last-name-display').textContent;
+    const currentPhone = document.getElementById('phone-display').textContent;
+    const currentAddress = document.getElementById('address-display').textContent;
+    
+    // Clean up "Not provided" text
+    const cleanMiddleName = currentMiddleName === 'Not provided' ? '' : currentMiddleName;
+    const cleanPhone = currentPhone === 'Not provided' ? '' : currentPhone;
+    const cleanAddress = currentAddress === 'Not provided' ? '' : currentAddress;
+    
+    // Create edit form HTML
+    const editFormHTML = `
+        <div id="edit-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold text-gray-900">Edit Person Information</h3>
+                    <button onclick="closeEditForm()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <form id="edit-form" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="edit-first-name" class="block text-sm font-medium text-gray-700 mb-2">
+                                First Name <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="edit-first-name" name="first_name" required
+                                   value="${currentFirstName}"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label for="edit-middle-name" class="block text-sm font-medium text-gray-700 mb-2">
+                                Middle Name
+                            </label>
+                            <input type="text" id="edit-middle-name" name="middle_name"
+                                   value="${cleanMiddleName}"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label for="edit-last-name" class="block text-sm font-medium text-gray-700 mb-2">
+                                Last Name <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="edit-last-name" name="last_name" required
+                                   value="${currentLastName}"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label for="edit-phone" class="block text-sm font-medium text-gray-700 mb-2">
+                                Phone Number
+                            </label>
+                            <input type="tel" id="edit-phone" name="phone_number"
+                                   value="${cleanPhone}"
+                                   placeholder="e.g., +1-555-123-4567"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="edit-address" class="block text-sm font-medium text-gray-700 mb-2">
+                            Current Address
+                        </label>
+                        <textarea id="edit-address" name="current_address" rows="3"
+                                  placeholder="Enter full address..."
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">${cleanAddress}</textarea>
+                    </div>
+                    
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <div class="flex items-start">
+                            <i class="fas fa-info-circle text-blue-500 mt-1 mr-3"></i>
+                            <div class="text-sm text-blue-800">
+                                <p class="font-medium mb-1">Note:</p>
+                                <p>Date of Birth, Gender, Status, and SSA Office cannot be modified through this form. Contact system administrator for these changes.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-4 pt-6 border-t border-gray-200">
+                        <button type="button" onclick="closeEditForm()" 
+                                class="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium transition-colors">
+                            Cancel
+                        </button>
+                        <button type="submit" id="save-btn"
+                                class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors flex items-center">
+                            <i class="fas fa-save mr-2"></i>
+                            <span>Save Changes</span>
+                            <div id="save-spinner" class="ml-2 hidden">
+                                <i class="fas fa-spinner fa-spin"></i>
+                            </div>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    `;
+    
+    // Add form to page
+    document.body.insertAdjacentHTML('beforeend', editFormHTML);
+    
+    // Add form submit handler
+    document.getElementById('edit-form').addEventListener('submit', handleFormSubmit);
+    
+    // Focus on first input
+    document.getElementById('edit-first-name').focus();
+}
+
+function closeEditForm() {
+    const overlay = document.getElementById('edit-overlay');
+    if (overlay) {
+        overlay.remove();
+    }
+}
+
+function handleFormSubmit(e) {
+    e.preventDefault();
+    
+    const saveBtn = document.getElementById('save-btn');
+    const saveSpinner = document.getElementById('save-spinner');
+    const form = e.target;
+    
+    // Show loading state
+    saveBtn.disabled = true;
+    saveSpinner.classList.remove('hidden');
+    
+    // Get form data
+    const formData = new FormData(form);
+    const data = {
+        first_name: formData.get('first_name').trim(),
+        middle_name: formData.get('middle_name').trim(),
+        last_name: formData.get('last_name').trim(),
+        phone_number: formData.get('phone_number').trim(),
+        current_address: formData.get('current_address').trim()
+    };
+    
+    // Validate required fields
+    if (!data.first_name || !data.last_name) {
+        showNotification('First Name and Last Name are required', 'error');
+        saveBtn.disabled = false;
+        saveSpinner.classList.add('hidden');
+        return;
+    }
+    
+    // Send update request
+    fetch(`/person/{{ person.SSN }}/update`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            showNotification('Person information updated successfully!', 'success');
+            closeEditForm();
+            // Refresh page after short delay
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showNotification(result.error || 'Failed to update person information', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Network error occurred. Please try again.', 'error');
+    })
+    .finally(() => {
+        saveBtn.disabled = false;
+        saveSpinner.classList.add('hidden');
+    });
+}
+
+function showNotification(message, type) {
+    // Remove existing notifications
+    const existing = document.querySelectorAll('.notification-toast');
+    existing.forEach(n => n.remove());
+    
+    const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+    const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+    
+    const notification = document.createElement('div');
+    notification.className = `notification-toast fixed top-4 right-4 ${bgColor} text-white px-6 py-4 rounded-lg shadow-lg z-50 flex items-center`;
+    notification.innerHTML = `
+        <i class="fas ${icon} mr-3"></i>
+        <span>${message}</span>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 5000);
+}
+
+// Close form on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeEditForm();
+    }
+});
+</script>
+{% endblock %}

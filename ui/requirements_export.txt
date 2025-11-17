@@ -1,0 +1,14 @@
+# Additional requirements for export functionality
+# Install with: pip install -r requirements_export.txt
+
+# For Excel export
+pandas>=1.5.0
+openpyxl>=3.0.0
+
+# For PDF export
+reportlab>=3.6.0
+
+# Core requirements (if not already installed)
+Flask>=2.0.0
+mysql-connector-python>=8.0.0
+flask-cors>=3.0.0

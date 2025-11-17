@@ -1,0 +1,433 @@
+{% extends "base.html" %}
+
+{% block title %}SQL Command Runner - SSA Database{% endblock %}
+
+{% block head %}
+<style>
+    .sql-editor {
+        font-family: 'Courier New', monospace;
+        background: #1e1e1e;
+        color: #d4d4d4;
+        border: none;
+        border-radius: 8px;
+        padding: 16px;
+        resize: vertical;
+        min-height: 200px;
+    }
+    
+    .sql-editor:focus {
+        outline: 2px solid #007acc;
+        outline-offset: 2px;
+    }
+    
+    .result-table {
+        max-height: 400px;
+        overflow: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+    }
+    
+    .result-table table {
+        font-size: 0.875rem;
+    }
+    
+    .result-table th {
+        position: sticky;
+        top: 0;
+        background: #f9fafb;
+        z-index: 10;
+    }
+    
+    .dark .result-table {
+        border-color: #374151;
+    }
+    
+    .dark .result-table th {
+        background: #1f2937;
+    }
+    
+    .loading-spinner {
+        display: none;
+        width: 20px;
+        height: 20px;
+        border: 2px solid #f3f3f3;
+        border-top: 2px solid #3498db;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .query-examples {
+        background: #f8fafc;
+        border-left: 4px solid #3b82f6;
+        padding: 16px;
+        border-radius: 0 8px 8px 0;
+    }
+    
+    .dark .query-examples {
+        background: #1f2937;
+        border-left-color: #60a5fa;
+    }
+    
+    .example-query {
+        background: #e5e7eb;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    
+    .dark .example-query {
+        background: #374151;
+        color: #d1d5db;
+    }
+    
+    .example-query:hover {
+        background: #d1d5db;
+    }
+    
+    .dark .example-query:hover {
+        background: #4b5563;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">SQL Command Runner</h1>
+                <p class="text-gray-600 dark:text-gray-400">Execute SQL queries directly against the SSA database</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="px-3 py-1 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-sm font-medium">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    Admin Only
+                </div>
+                <div class="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full text-sm font-medium">
+                    <i class="fas fa-database mr-1"></i>
+                    Live Database
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- SQL Editor -->
+        <div class="lg:col-span-2">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white">SQL Query Editor</h2>
+                    <div class="flex items-center space-x-3">
+                        <button id="clear-btn" class="px-3 py-1 bg-gray-500 hover:bg-gray-600 text-white rounded-lg text-sm transition-colors">
+                            <i class="fas fa-eraser mr-1"></i>Clear
+                        </button>
+                        <button id="execute-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors flex items-center">
+                            <div class="loading-spinner mr-2"></div>
+                            <i class="fas fa-play mr-2"></i>Execute Query
+                        </button>
+                    </div>
+                </div>
+                
+                <textarea id="sql-editor" class="sql-editor w-full dark:bg-gray-900 dark:text-gray-100" 
+                          placeholder="Enter your SQL query here...&#10;&#10;Example:&#10;SELECT * FROM PERSON LIMIT 10;"></textarea>
+                
+                <div class="mt-4 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+                    <div class="flex items-center space-x-4">
+                        <span><i class="fas fa-info-circle mr-1"></i>Use semicolon to end statements</span>
+                        <span><i class="fas fa-keyboard mr-1"></i>Ctrl+Enter to execute</span>
+                    </div>
+                    <div id="query-status" class="font-medium"></div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-section" class="mt-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6" style="display: none;">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Query Results</h3>
+                    <div id="result-info" class="text-sm text-gray-500 dark:text-gray-400"></div>
+                </div>
+                <div id="results-content"></div>
+            </div>
+        </div>
+
+        <!-- Query Examples -->
+        <div class="lg:col-span-1">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                    <i class="fas fa-lightbulb mr-2 text-yellow-500"></i>Query Examples
+                </h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="font-medium text-gray-700 dark:text-gray-300 mb-2">Basic Queries</h4>
+                        <div class="space-y-2">
+                            <div class="example-query" data-query="SELECT * FROM PERSON LIMIT 10;">
+                                View first 10 persons
+                            </div>
+                            <div class="example-query" data-query="SELECT COUNT(*) as total_persons FROM PERSON WHERE Status = 'Active';">
+                                Count active persons
+                            </div>
+                            <div class="example-query" data-query="SHOW TABLES;">
+                                Show all tables
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-medium text-gray-700 dark:text-gray-300 mb-2">Complex Queries</h4>
+                        <div class="space-y-2">
+                            <div class="example-query" data-query="SELECT p.First_Name, p.Last_Name, COUNT(b.Benefit_ID) as benefit_count&#10;FROM PERSON p&#10;LEFT JOIN BENEFITS_RECORD b ON p.SSN = b.SSN&#10;GROUP BY p.SSN&#10;ORDER BY benefit_count DESC&#10;LIMIT 5;">
+                                Top 5 persons by benefits
+                            </div>
+                            <div class="example-query" data-query="SELECT e.Company_Name, SUM(pcr.Employer_Contribution) as total_contribution&#10;FROM EMPLOYER e&#10;JOIN PAYMENT_CONTRIBUTION_RECORD pcr ON e.Employer_ID = pcr.Employer_ID&#10;GROUP BY e.Employer_ID&#10;ORDER BY total_contribution DESC&#10;LIMIT 10;">
+                                Top employers by contribution
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-medium text-gray-700 dark:text-gray-300 mb-2">Functions & Procedures</h4>
+                        <div class="space-y-2">
+                            <div class="example-query" data-query="SELECT p.SSN, CONCAT(p.First_Name, ' ', p.Last_Name) AS Name,&#10;fn_GetPersonAge(p.SSN) AS Age,&#10;fn_GetTotalLifetimeBenefits(p.SSN) AS Total_Benefits&#10;FROM PERSON p LIMIT 5;">
+                                Test custom functions
+                            </div>
+                            <div class="example-query" data-query="CALL sp_GetPersonSSNDetails('123456789');">
+                                Get person details (procedure)
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-medium text-gray-700 dark:text-gray-300 mb-2">Table Structure</h4>
+                        <div class="space-y-2">
+                            <div class="example-query" data-query="DESCRIBE PERSON;">
+                                Person table structure
+                            </div>
+                            <div class="example-query" data-query="DESCRIBE BENEFITS_RECORD;">
+                                Benefits table structure
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="query-examples mt-6">
+                    <h4 class="font-medium text-blue-800 dark:text-blue-200 mb-2">
+                        <i class="fas fa-shield-alt mr-1"></i>Safety Tips
+                    </h4>
+                    <ul class="text-sm text-blue-700 dark:text-blue-300 space-y-1">
+                        <li>• Always use LIMIT for large result sets</li>
+                        <li>• Test SELECT before UPDATE/DELETE</li>
+                        <li>• Use transactions for multiple changes</li>
+                        <li>• Be careful with DROP/DELETE operations</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sqlEditor = document.getElementById('sql-editor');
+    const executeBtn = document.getElementById('execute-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const resultsSection = document.getElementById('results-section');
+    const resultsContent = document.getElementById('results-content');
+    const resultInfo = document.getElementById('result-info');
+    const queryStatus = document.getElementById('query-status');
+    const loadingSpinner = document.querySelector('.loading-spinner');
+    
+    // Example query click handlers
+    document.querySelectorAll('.example-query').forEach(example => {
+        example.addEventListener('click', function() {
+            const query = this.getAttribute('data-query').replace(/&#10;/g, '\n');
+            sqlEditor.value = query;
+            sqlEditor.focus();
+        });
+    });
+    
+    // Clear button
+    clearBtn.addEventListener('click', function() {
+        sqlEditor.value = '';
+        resultsSection.style.display = 'none';
+        queryStatus.textContent = '';
+    });
+    
+    // Execute button
+    executeBtn.addEventListener('click', executeQuery);
+    
+    // Keyboard shortcut (Ctrl+Enter)
+    sqlEditor.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter') {
+            e.preventDefault();
+            executeQuery();
+        }
+    });
+    
+    function executeQuery() {
+        const query = sqlEditor.value.trim();
+        if (!query) {
+            alert('Please enter a SQL query');
+            return;
+        }
+        
+        // Show loading state
+        executeBtn.disabled = true;
+        loadingSpinner.style.display = 'inline-block';
+        queryStatus.textContent = 'Executing...';
+        queryStatus.className = 'font-medium text-blue-600';
+        
+        fetch('/api/execute-sql', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ query: query })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayResults(data);
+                queryStatus.textContent = 'Query executed successfully';
+                queryStatus.className = 'font-medium text-green-600';
+            } else {
+                displayError(data.error);
+                queryStatus.textContent = 'Query failed';
+                queryStatus.className = 'font-medium text-red-600';
+            }
+        })
+        .catch(error => {
+            displayError('Network error: ' + error.message);
+            queryStatus.textContent = 'Network error';
+            queryStatus.className = 'font-medium text-red-600';
+        })
+        .finally(() => {
+            executeBtn.disabled = false;
+            loadingSpinner.style.display = 'none';
+        });
+    }
+    
+    function displayResults(data) {
+        resultsSection.style.display = 'block';
+        
+        if (data.type === 'procedure' && data.data && data.data.length > 0) {
+            // Display stored procedure results (multiple result sets)
+            let totalRows = 0;
+            data.data.forEach(resultSet => {
+                if (resultSet.data) totalRows += resultSet.data.length;
+            });
+            
+            resultInfo.textContent = `Stored procedure executed - ${data.data.length} result set(s), ${totalRows} total rows`;
+            
+            let html = '';
+            data.data.forEach((resultSet, setIndex) => {
+                if (resultSet.data && resultSet.data.length > 0) {
+                    const columns = Object.keys(resultSet.data[0]);
+                    
+                    html += `<div class="mb-6">`;
+                    html += `<h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3 flex items-center">
+                        <i class="fas fa-table text-blue-500 mr-2"></i>
+                        ${resultSet.title} (${resultSet.data.length} rows)
+                    </h3>`;
+                    
+                    html += '<div class="result-table"><table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">';
+                    
+                    // Header
+                    html += '<thead class="bg-gray-50 dark:bg-gray-700"><tr>';
+                    columns.forEach(col => {
+                        html += `<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">${col}</th>`;
+                    });
+                    html += '</tr></thead>';
+                    
+                    // Body
+                    html += '<tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">';
+                    resultSet.data.forEach((row, index) => {
+                        html += `<tr class="${index % 2 === 0 ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-700'}">`;
+                        columns.forEach(col => {
+                            const value = row[col] !== null ? row[col] : '<span class="text-gray-400 italic">NULL</span>';
+                            html += `<td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">${value}</td>`;
+                        });
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table></div></div>';
+                }
+            });
+            
+            resultsContent.innerHTML = html;
+        } else if (data.type === 'select' && data.data && data.data.length > 0) {
+            // Display table results
+            const columns = Object.keys(data.data[0]);
+            resultInfo.textContent = `${data.data.length} rows returned`;
+            
+            let html = '<div class="result-table"><table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">';
+            
+            // Header
+            html += '<thead class="bg-gray-50 dark:bg-gray-700"><tr>';
+            columns.forEach(col => {
+                html += `<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">${col}</th>`;
+            });
+            html += '</tr></thead>';
+            
+            // Body
+            html += '<tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">';
+            data.data.forEach((row, index) => {
+                html += `<tr class="${index % 2 === 0 ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-700'}">`;
+                columns.forEach(col => {
+                    const value = row[col] !== null ? row[col] : '<span class="text-gray-400 italic">NULL</span>';
+                    html += `<td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">${value}</td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table></div>';
+            
+            resultsContent.innerHTML = html;
+        } else if (data.type === 'modify') {
+            // Display modification result
+            resultInfo.textContent = 'Query executed';
+            resultsContent.innerHTML = `
+                <div class="bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                        <span class="text-green-800 dark:text-green-200">${data.message}</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            // No results
+            resultInfo.textContent = 'No results';
+            resultsContent.innerHTML = `
+                <div class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-8 text-center">
+                    <i class="fas fa-inbox text-gray-400 text-3xl mb-3"></i>
+                    <p class="text-gray-500 dark:text-gray-400">No results returned</p>
+                </div>
+            `;
+        }
+    }
+    
+    function displayError(error) {
+        resultsSection.style.display = 'block';
+        resultInfo.textContent = 'Error';
+        resultsContent.innerHTML = `
+            <div class="bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg p-4">
+                <div class="flex items-start">
+                    <i class="fas fa-exclamation-triangle text-red-500 mr-3 mt-1"></i>
+                    <div>
+                        <h4 class="text-red-800 dark:text-red-200 font-medium mb-1">Query Error</h4>
+                        <pre class="text-red-700 dark:text-red-300 text-sm whitespace-pre-wrap">${error}</pre>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+});
+</script>
+{% endblock %}
